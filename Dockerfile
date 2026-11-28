@@ -1,23 +1,17 @@
-FROM php:8.3-fpm-alpine
+FROM php:8.3-fpm
 
 WORKDIR /var/www/html
 
-RUN apk upgrade --no-cache \
-    && apk add --no-cache libzip unzip \
-    && apk add --no-cache --virtual .build-deps libzip-dev \
-    && docker-php-ext-install pdo_mysql zip \
-    && apk del .build-deps
-
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-COPY src/composer.json src/composer.lock ./
-RUN composer install --no-dev --no-interaction --no-scripts --no-autoloader --prefer-dist
+RUN apt-get update \
+    && apt-get install -y unzip libzip-dev \
+    && docker-php-ext-install pdo_mysql zip \
+    && rm -rf /var/lib/apt/lists/*
 
-COPY src/ ./
-RUN composer dump-autoload --optimize --no-dev \
-    && chown -R www-data:www-data storage bootstrap/cache \
-    && chmod -R 775 storage bootstrap/cache
+COPY ./src/composer.json ./src/composer.lock ./
 
-USER www-data
+COPY ./src .
 
-EXPOSE 9000
+RUN composer install --no-interaction 
+
