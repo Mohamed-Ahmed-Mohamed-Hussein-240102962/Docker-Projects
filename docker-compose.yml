@@ -1,78 +1,56 @@
 services:
-
   nginx:
     image: nginx:alpine
-
     ports:
       - "80:80"
-    
-    deploy:
-      replicas: 2
-      restart_policy:
-        condition : on-failure
-    
-      
-
-
+    restart: on-failure
     volumes:
       - ./src/public:/var/www/html/public
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-
     networks:
       - front-end
       - back-end
-
     depends_on:
       - app
 
-
   app:
+    build:
+      context: .
+      dockerfile: Dockerfile
     image: my-laravel-app:latest
-    
-    deploy:
-      replicas: 2
-      placement:
-      
-        constraints:
-          - "node.role == worker"
-
-    volumes:
-      - ./src:/var/www/html
-
+    restart: on-failure
+    command: >
+      sh -c "[ -f .env ] || cp .env.example .env; php artisan key:generate --force && php artisan migrate --force --seed && php-fpm"
     networks:
       - back-end
-
     depends_on:
-      - mysql
-
+      mysql:
+        condition: service_healthy
 
   mysql:
     image: mysql:8.0
-
+    restart: on-failure
     environment:
-      
-      MYSQL_DATABASE: laravel
-      MYSQL_USER: laravel
-      MYSQL_PASSWORD: secret
-      MYSQL_ROOT_PASSWORD: rootsecret
-
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
     volumes:
       - mysql-data:/var/lib/mysql
-
     networks:
       - back-end
 
-
 networks:
-
   front-end:
-    
-
+    driver: bridge
   back-end:
-    driver: overlay
-    internal: true
-
+    driver: bridge
 
 volumes:
-
   mysql-data:
