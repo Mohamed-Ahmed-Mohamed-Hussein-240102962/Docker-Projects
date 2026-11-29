@@ -7,6 +7,11 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
+// Health check endpoint for load balancers and Docker health checks
+Route::get('/up', function () {
+    return response('OK', 200);
+});
+
 // Guest routes
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

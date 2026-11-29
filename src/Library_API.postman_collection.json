@@ -56,7 +56,7 @@
 						"body": {
 							"mode": "formdata",
 							"formdata": [
-								{ "key": "email", "value": "admin@example.com", "type": "text" },
+								{ "key": "email", "value": "admin@library.com", "type": "text" },
 								{ "key": "password", "value": "password", "type": "text" }
 							]
 						},

@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\User;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 
@@ -11,28 +11,25 @@ class DemoUsersSeeder extends Seeder
 {
     public function run(): void
     {
-        $admin = User::firstOrCreate([
-            'email' => 'admin@gmail.com'
-        ], [
-            'name' => 'admin',
-            'password' => Hash::make('password')
-        ]);
-        $admin->assignRole('Admin');
+        $this->createUser('System Admin', 'admin@library.com', 'Admin');
+        $this->createUser('Library Staff', 'librarian@library.com', 'Librarian');
+        $this->createUser('Library Member', 'member@library.com', 'Member');
+    }
 
-        $lib = User::firstOrCreate([
-            'email' => 'lib@gmail.com'
-        ], [
-            'name' => 'lib',
-            'password' => Hash::make('password')
-        ]);
-        $lib->assignRole('Librarian');
+    private function createUser(string $name, string $email, string $roleName): void
+    {
+        $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
 
-        $mohamed = User::firstOrCreate([
-            'email' => 'mohamed@gmail.com'
-        ], [
-            'name' => 'mohamed',
-            'password' => Hash::make('password')
-        ]);
-        $mohamed->assignRole('Member');
+        $user = User::firstOrCreate(
+            ['email' => $email],
+            [
+                'name' => $name,
+                'password' => Hash::make('password'),
+            ]
+        );
+
+        if (! $user->hasRole($role)) {
+            $user->assignRole($role);
+        }
     }
 }

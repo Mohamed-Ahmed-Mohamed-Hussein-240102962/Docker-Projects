@@ -21,8 +21,8 @@ class DemoUsersSeederTest extends TestCase
 
         $this->assertDatabaseCount('users', 3);
 
-        $this->assertDatabaseHas('users', ['email' => 'admin@example.com']);
-        $this->assertDatabaseHas('users', ['email' => 'librarian@example.com']);
-        $this->assertDatabaseHas('users', ['email' => 'member@example.com']);
+        $this->assertDatabaseHas('users', ['email' => 'admin@library.com']);
+        $this->assertDatabaseHas('users', ['email' => 'librarian@library.com']);
+        $this->assertDatabaseHas('users', ['email' => 'member@library.com']);
     }
 }

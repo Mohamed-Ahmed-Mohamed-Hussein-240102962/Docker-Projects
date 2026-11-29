@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookController;
 use App\Http\Controllers\Api\BorrowController;
+use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\UserController;
 
 /*
@@ -18,6 +19,8 @@ use App\Http\Controllers\Api\UserController;
 */
 
 // ── Public (Guest) ──────────────────────────────────────────────────────
+Route::get('/health', [HealthController::class, 'live']);
+Route::get('/ready',  [HealthController::class, 'ready']);
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login',    [AuthController::class, 'login']);
 

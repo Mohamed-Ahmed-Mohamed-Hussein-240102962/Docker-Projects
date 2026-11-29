@@ -1,5 +1,47 @@
+# Environment and secrets
 .env
 src/.env
+src/.env.backup
+src/.env.production
+*.pem
+auth.json
+
+# PHP / Laravel
 src/vendor/
 src/node_modules/
-.env
+src/public/build
+src/public/hot
+src/public/storage
+src/storage/*.key
+src/storage/pail
+src/storage/logs/*
+!src/storage/logs/.gitignore
+src/storage/framework/cache/data/*
+!src/storage/framework/cache/data/.gitignore
+src/storage/framework/sessions/*
+!src/storage/framework/sessions/.gitignore
+src/storage/framework/views/*
+!src/storage/framework/views/.gitignore
+src/bootstrap/cache/*.php
+!src/bootstrap/cache/.gitignore
+.phpunit.result.cache
+src/.phpunit.cache
+src/.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+
+# Logs and OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+.vscode/
+.fleet/
+.nova/
+.zed/
+.phpactor.json
+
+# Docker local overrides
+docker-compose.override.yml

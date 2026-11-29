@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class HealthEndpointTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_health_endpoint_returns_ok(): void
     {
         $this->getJson('/api/health')
