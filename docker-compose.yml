@@ -51,6 +51,7 @@ networks:
     driver: bridge
   back-end:
     driver: bridge
+    internal: true
 
 volumes:
   mysql-data:
