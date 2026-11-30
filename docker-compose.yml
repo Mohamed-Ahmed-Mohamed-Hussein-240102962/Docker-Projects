@@ -45,6 +45,7 @@ services:
       - mysql-data:/var/lib/mysql
     networks:
       - back-end
+      - front-end
 
 networks:
   front-end:
