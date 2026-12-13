@@ -39,4 +39,3 @@ bash kubernetes/scripts/verify.sh
 bash kubernetes/scripts/cleanup.sh
 ```
 
-Full student guide: [docs/stage-3-kubernetes/README.md](../docs/stage-3-kubernetes/README.md)
