@@ -1,0 +1,118 @@
+# Stage 4 Hybrid Multi-Layer Deployment Architecture
+# This diagram shows how all three deployment techniques are combined in a single Ubuntu VM
+
+```mermaid
+flowchart TB
+    subgraph vmware ["VMware Workstation"]
+        subgraph ubuntu ["Ubuntu 20.04 VM"]
+            subgraph stage1 ["Stage 1: Bare-Metal Services"]
+                direction TB
+                mysql_ubuntu["MySQL 8.0<br/>Running directly on Ubuntu<br/>Listening on 0.0.0.0:3306<br/>Persistent data on host filesystem"]
+                mysql_files[(MySQL Data Files<br/>/var/lib/mysql)]
+                mysql_ubuntu --> mysql_files
+            end
+
+            subgraph stage2 ["Stage 2: Docker Image"]
+                direction TB
+                docker_image["Docker Image<br/>library-ms-app:latest<br/>Built from docker/Dockerfile<br/>PHP-FPM 8.2 + Laravel 12"]
+            end
+
+            subgraph stage3 ["Stage 3: Minikube / Kubernetes"]
+                direction TB
+                subgraph k8s_cluster ["Kubernetes Cluster (Minikube)"]
+                    direction TB
+                    nginx_dep["Deployment: nginx-frontend<br/>1 replica<br/>NodePort 30080"]
+                    nginx_svc["Service: nginx-frontend<br/>NodePort 30080"]
+
+                    laravel_dep["Deployment: laravel-backend<br/>2 replicas<br/>PHP-FPM port 9000"]
+                    laravel_pod1["Pod: laravel-backend-xxx"]
+                    laravel_pod2["Pod: laravel-backend-yyy"]
+                    laravel_svc["Service: laravel-backend<br/>ClusterIP 9000"]
+
+                    nginx_dep --> nginx_svc
+                    nginx_svc --> nginx_dep
+                    laravel_dep --> laravel_pod1
+                    laravel_dep --> laravel_pod2
+                    laravel_dep --> laravel_svc
+                    laravel_svc --> laravel_pod1
+                    laravel_svc --> laravel_pod2
+                end
+            end
+
+            %% Database connection from Kubernetes Pods to Ubuntu MySQL
+            laravel_pod1 -.->|"TCP 3306<br/>DB_HOST: 192.168.172.130"| mysql_ubuntu
+            laravel_pod2 -.->|"TCP 3306<br/>DB_HOST: 192.168.172.130"| mysql_ubuntu
+
+            %% Application image usage
+            laravel_pod1 -->|"Uses image"| docker_image
+            laravel_pod2 -->|"Uses image"| docker_image
+            nginx_dep -->|"Copies public/ from"| docker_image
+
+            %% User access
+            user["User Browser"]
+            user -->|"http://minikube-ip:30080"| nginx_svc
+        end
+    end
+
+    style vmware fill:#e1f5fe
+    style ubuntu fill:#fff3e0
+    style stage1 fill:#c8e6c9
+    style stage2 fill:#bbdefb
+    style stage3 fill:#ffccbc
+    style mysql_ubuntu fill:#a5d6a7
+    style docker_image fill:#90caf9
+    style k8s_cluster fill:#ffab91
+```
+
+## Component Placement Rationale
+
+### Stage 1: Database on Ubuntu
+- **Why**: Demonstrates bare-metal service deployment. MySQL running directly on the host OS provides maximum performance and simplicity for a single-instance database.
+- **Benefits**: Direct filesystem access, no container overhead, easier backup and maintenance.
+- **Consideration**: Requires MySQL to listen on external interface (0.0.0.0) for Kubernetes Pod connectivity.
+
+### Stage 2: Docker Application Image
+- **Why**: Provides a consistent, portable application runtime environment. The same image can be used across different deployment targets.
+- **Benefits**: Version control, reproducibility, separation of concerns between application code and infrastructure.
+- **Reuse**: The `library-ms-app:latest` image built for Stage 2 is loaded into Minikube and used by Stage 4 Pods.
+
+### Stage 3: Kubernetes Orchestration
+- **Why**: Demonstrates container orchestration capabilities: self-healing, scaling, service discovery, and declarative configuration.
+- **Benefits**: Automatic Pod restart, rolling updates, service abstraction, easy scaling.
+- **Role**: Manages the Laravel application Pods and Nginx frontend, but NOT the database (which stays on Ubuntu).
+
+## Network Architecture
+
+- **Ubuntu VM IP**: 192.168.172.130 (ens33 interface)
+- **Minikube IP**: 192.168.49.2 (inside docker bridge network 192.168.49.0/24)
+- **Database Connection**: Kubernetes Pods connect to MySQL at 192.168.172.130:3306
+- **Service Exposure**: Nginx NodePort service on port 30080
+
+## Data Flow
+
+1. User accesses application via `http://<minikube-ip>:30080`
+2. Request hits Nginx Pod (NodePort service)
+3. Nginx proxies PHP requests to Laravel backend Service (ClusterIP on port 9000)
+4. Laravel Pod receives request and connects to MySQL on Ubuntu host (192.168.172.130:3306)
+5. MySQL executes query and returns data to Laravel Pod
+6. Laravel processes data and returns response to Nginx
+7. Nginx returns response to user
+
+## Key Differences from Stage 3
+
+| Component | Stage 3 | Stage 4 |
+|-----------|---------|---------|
+| Database | MySQL StatefulSet in Kubernetes | MySQL running directly on Ubuntu |
+| DB_HOST in ConfigMap | `mysql` (Kubernetes Service) | `192.168.172.130` (Ubuntu VM IP) |
+| MySQL PVC | Kubernetes PVC | Host filesystem /var/lib/mysql |
+| MySQL Service | Kubernetes Service | None (direct TCP connection) |
+| Application Pods | Same | Same (2 replicas) |
+| Nginx | Same | Same |
+
+## Persistence Demonstration
+
+When application Pods are deleted:
+- Kubernetes automatically recreates them (self-healing)
+- New Pods reconnect to the same Ubuntu MySQL database
+- All data persists because MySQL is outside Kubernetes
+- This demonstrates the separation of compute (Pods) from data (Ubuntu MySQL)

@@ -1,0 +1,8 @@
+# Namespace for Stage 4 hybrid deployment
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: production
+  labels:
+    name: production
+    app.kubernetes.io/part-of: library-ms

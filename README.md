@@ -7,14 +7,14 @@ This repository covers:
 - **Stage 1** — Ubuntu virtual machine (Nginx + PHP-FPM + MySQL)
 - **Stage 2** — Docker Compose (Nginx + Laravel PHP-FPM + MySQL 8)
 - **Stage 3** — Kubernetes on Minikube (Deployment, Service, self-healing, scaling)
-
-Stage 4 (hybrid deployment) is not implemented yet.
+- **Stage 4** — Hybrid deployment (MySQL on Ubuntu, Docker image, Kubernetes orchestration)
 
 ## Project objectives
 
 - Deploy the existing application on a Linux VM with a documented, repeatable process.
 - Package the same stack in containers that a teammate can start after cloning.
 - Orchestrate the same stack on Kubernetes with two application replicas, Service exposure, self-healing, and manual scaling to four replicas.
+- Combine all three deployment techniques into a hybrid architecture that leverages the strengths of each approach.
 - Keep secrets out of Git, persist MySQL data, and avoid destroying data on a normal shutdown.
 - Preserve application behaviour; deployment files are the main change set.
 
@@ -67,10 +67,35 @@ flowchart LR
     end
 ```
 
+```mermaid
+flowchart LR
+    subgraph stage4 ["Stage 4 Hybrid - Single Ubuntu VM"]
+        direction TB
+        subgraph ubuntu ["Ubuntu 20.04 VM"]
+            subgraph s1 ["Stage 1: Bare-Metal"]
+                MySQL["MySQL on Ubuntu<br/>0.0.0.0:3306"]
+                Data[("Host filesystem")]
+                MySQL --> Data
+            end
+            subgraph s2 ["Stage 2: Docker Image"]
+                Img["library-ms-app:latest"]
+            end
+            subgraph s3 ["Stage 3: Kubernetes"]
+                NP4["nginx-frontend<br/>NodePort 30080"]
+                LD4["laravel-backend<br/>2 replicas"]
+                NP4 --> LD4
+                LD4 -.->|"TCP 3306"| MySQL
+                LD4 -->|"uses"| Img
+            end
+        end
+    end
+```
+
 - Nginx is the only HTTP entry point.
 - PHP-FPM executes Laravel.
 - MySQL stores users, roles, books, borrows, sessions, and jobs.
 - In Docker and Kubernetes, MySQL is not published to the host.
+- **Stage 4**: MySQL runs directly on Ubuntu, application uses Docker image, Kubernetes manages Pods.
 
 ## Repository structure
 
@@ -104,6 +129,16 @@ flowchart LR
 │   └── README.md
 ├── docs/stage-3-kubernetes/        # Stage 3 student guide
 │   └── README.md
+├── stage-4/                        # Stage 4 hybrid deployment
+│   ├── architecture.mmd            # Architecture diagram
+│   ├── configure-mysql.sh          # MySQL configuration script
+│   ├── test-db-connectivity.sh     # Database connectivity test
+│   ├── kubernetes/                 # Kubernetes manifests (no MySQL)
+│   │   ├── base/
+│   │   ├── app/
+│   │   ├── nginx/
+│   │   └── scripts/
+│   └── README.md
 ├── vm/                             # Stage 1 VM deployment
 │   ├── install.sh
 │   ├── nginx.conf
@@ -122,6 +157,7 @@ flowchart LR
 | Stage 1 VM | Ubuntu Server, VirtualBox, Git, internet access |
 | Stage 2 Docker | Git, Docker Engine, Docker Compose v2; host port **8080** free |
 | Stage 3 Kubernetes | Git, Docker, Minikube, kubectl; ~2 CPUs and ≥3 GiB RAM for Minikube |
+| Stage 4 Hybrid | All of the above + sudo access to configure MySQL |
 
 ## Quick start — Stage 2 (Docker)
 
@@ -181,6 +217,35 @@ kubectl get pods -n production -l app=laravel-backend
 ```
 
 Full guide: [docs/stage-3-kubernetes/README.md](docs/stage-3-kubernetes/README.md).
+
+## Stage 4 — Hybrid Deployment
+
+Stage 4 combines all three deployment techniques:
+
+- **Database**: MySQL running directly on Ubuntu (from Stage 1)
+- **Application**: Docker image `library-ms-app:latest` (from Stage 2)
+- **Orchestration**: Kubernetes Deployments and Services (from Stage 3)
+
+All components run inside a single Ubuntu VM.
+
+```bash
+# 1. Configure MySQL to accept connections from Kubernetes Pods
+sudo bash stage-4/configure-mysql.sh
+
+# 2. Deploy the hybrid architecture
+bash stage-4/kubernetes/scripts/deploy.sh
+
+# 3. Verify the deployment
+bash stage-4/kubernetes/scripts/verify.sh
+```
+
+Application URL:
+
+```bash
+echo "http://$(minikube ip):30080/login"
+```
+
+Full guide: [stage-4/README.md](stage-4/README.md).
 
 ### Docker → Kubernetes mapping
 
@@ -273,7 +338,7 @@ Open a pull request into `develop`. Do not commit `src/.env`, `vendor/`, `node_m
 | Stage 1 VM deployment docs + installer | In repository |
 | Stage 2 Docker Compose | In repository |
 | Stage 3 Kubernetes (Minikube) | Implemented — verify on your machine with `bash kubernetes/scripts/deploy.sh` |
-| Stage 4 Hybrid deployment | Not started |
+| Stage 4 Hybrid deployment | Implemented — see `stage-4/README.md` |
 
 ## License
 

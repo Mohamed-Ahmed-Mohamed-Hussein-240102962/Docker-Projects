@@ -1,0 +1,80 @@
+# Non-sensitive application configuration shared by Laravel Pods (Stage 4 Hybrid).
+# Database credentials and APP_KEY live in the library-secrets Secret (not in Git).
+# Stage 4: DB_HOST points to Ubuntu VM MySQL instead of Kubernetes MySQL service.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: production
+  labels:
+    app.kubernetes.io/part-of: library-ms
+data:
+  APP_NAME: "Library Management System"
+  APP_ENV: "production"
+  APP_DEBUG: "false"
+  # APP_URL will be patched by deploy.sh to use Minikube NodePort
+  APP_URL: "http://localhost:30080"
+  DB_CONNECTION: "mysql"
+  # Stage 4: Point to Ubuntu VM MySQL (will be patched by deploy.sh)
+  # Do not use 'mysql' service name - that's for Stage 3
+  DB_HOST: "192.168.172.130"
+  DB_PORT: "3306"
+  DB_DATABASE: "library"
+  SESSION_DRIVER: "database"
+  CACHE_STORE: "database"
+  QUEUE_CONNECTION: "sync"
+  LOG_CHANNEL: "stderr"
+  RUN_MIGRATIONS: "false"
+  SEED_DATABASE: "false"
+---
+# Nginx configuration for the frontend Deployment.
+# PHP requests are proxied to the laravel-backend Service on FastCGI port 9000.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: production
+  labels:
+    app.kubernetes.io/part-of: library-ms
+    app.kubernetes.io/component: nginx
+data:
+  default.conf: |
+    server {
+        listen 80;
+        listen [::]:80;
+        server_name _;
+
+        root /var/www/html/public;
+        index index.php index.html;
+
+        charset utf-8;
+        client_max_body_size 20M;
+
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header X-Content-Type-Options "nosniff" always;
+
+        location / {
+            try_files $uri $uri/ /index.php?$query_string;
+        }
+
+        location = /favicon.ico { access_log off; log_not_found off; }
+        location = /robots.txt  { access_log off; log_not_found off; }
+
+        location ~ \.php$ {
+            try_files $uri =404;
+            fastcgi_split_path_info ^(.+\.php)(/.+)$;
+            # ClusterIP Service for PHP-FPM (not HTTP).
+            fastcgi_pass laravel-backend:9000;
+            fastcgi_index index.php;
+            include fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME /var/www/html/public$fastcgi_script_name;
+            fastcgi_param PATH_INFO $fastcgi_path_info;
+            fastcgi_read_timeout 60s;
+            fastcgi_buffers 16 16k;
+            fastcgi_buffer_size 32k;
+        }
+
+        location ~ /\.(?!well-known).* {
+            deny all;
+        }
+    }
