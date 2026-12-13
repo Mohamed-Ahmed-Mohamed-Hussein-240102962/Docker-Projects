@@ -30,8 +30,16 @@ if [ ! -f .env ]; then
   chmod 644 .env
 fi
 
-# Generate APP_KEY only when it is missing. Never rotate it on restart.
-if ! grep -Eq '^APP_KEY=base64:.+' .env; then
+# Prefer an APP_KEY already provided by the environment (Kubernetes Secret).
+# This keeps every replica on the same key. Never rotate an existing key.
+if [ -n "${APP_KEY:-}" ] && echo "$APP_KEY" | grep -Eq '^base64:.+'; then
+  echo "Using APP_KEY from environment"
+  if grep -q '^APP_KEY=' .env; then
+    sed -i "s|^APP_KEY=.*|APP_KEY=$APP_KEY|" .env
+  else
+    echo "APP_KEY=$APP_KEY" >> .env
+  fi
+elif ! grep -Eq '^APP_KEY=base64:.+' .env; then
   echo "Generating Laravel application key"
   if [ -n "${STORED_KEY:-}" ]; then
     echo "Using stored APP_KEY from volume"

@@ -4,7 +4,22 @@ src/.env
 src/.env.backup
 src/.env.production
 *.pem
+*.key
 auth.json
+
+# TLS material and local Kubernetes secrets (never commit real values)
+tls.key
+tls.crt
+*.crt
+kubernetes/**/secret.yaml
+kubernetes/**/*secret*.yaml
+!kubernetes/base/secret.example.yaml
+**/02-registry-secret.yaml
+**/03-app-secrets.yaml
+**/18-tls-secret.yaml
+
+# Nested / obsolete experiment trees (if recreated locally)
+K8s_production_scale/
 
 # PHP / Laravel
 src/vendor/

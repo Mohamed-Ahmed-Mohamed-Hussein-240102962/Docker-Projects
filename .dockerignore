@@ -30,4 +30,12 @@ README.md
 
 Archtecture.jfif
 vm
-docker
+kubernetes
+docs
+
+# Keep docker/php and docker/entrypoint.sh in the build context (COPY in Dockerfile).
+# Ignore only Compose/docs helpers that are not needed inside the image.
+docker/README.md
+docker/docker-compose.yml
+docker/scripts
+docker/nginx

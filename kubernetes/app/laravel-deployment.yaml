@@ -1,0 +1,80 @@
+# Laravel / PHP-FPM application Deployment.
+# CET322 requirement: start with exactly TWO replicas.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: laravel-backend
+  namespace: production
+  labels:
+    app: laravel-backend
+    app.kubernetes.io/part-of: library-ms
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: laravel-backend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: laravel-backend
+        app.kubernetes.io/part-of: library-ms
+    spec:
+      containers:
+        - name: php-fpm
+          # Built locally from docker/Dockerfile; load into Minikube before deploy.
+          image: library-ms-app:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: fpm
+              containerPort: 9000
+          envFrom:
+            - configMapRef:
+                name: app-config
+          env:
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: library-secrets
+                  key: MYSQL_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: library-secrets
+                  key: MYSQL_PASSWORD
+            - name: APP_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: library-secrets
+                  key: APP_KEY
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 400m
+              memory: 384Mi
+          # PHP-FPM listens on TCP 9000; a successful open means the process is up.
+          startupProbe:
+            tcpSocket:
+              port: 9000
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            tcpSocket:
+              port: 9000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: 9000
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3

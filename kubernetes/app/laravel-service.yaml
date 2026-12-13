@@ -1,0 +1,18 @@
+# ClusterIP Service for PHP-FPM. Nginx reaches this Service on port 9000 (FastCGI).
+apiVersion: v1
+kind: Service
+metadata:
+  name: laravel-backend
+  namespace: production
+  labels:
+    app: laravel-backend
+    app.kubernetes.io/part-of: library-ms
+spec:
+  type: ClusterIP
+  selector:
+    app: laravel-backend
+  ports:
+    - name: fpm
+      protocol: TCP
+      port: 9000
+      targetPort: 9000

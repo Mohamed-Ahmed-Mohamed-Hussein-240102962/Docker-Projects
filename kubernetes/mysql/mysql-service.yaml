@@ -1,0 +1,35 @@
+# Headless Service required by the MySQL StatefulSet for stable DNS.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-headless
+  namespace: production
+  labels:
+    app: mysql
+    app.kubernetes.io/part-of: library-ms
+spec:
+  clusterIP: None
+  selector:
+    app: mysql
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306
+---
+# ClusterIP Service used by Laravel (DB_HOST=mysql).
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  namespace: production
+  labels:
+    app: mysql
+    app.kubernetes.io/part-of: library-ms
+spec:
+  type: ClusterIP
+  selector:
+    app: mysql
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306

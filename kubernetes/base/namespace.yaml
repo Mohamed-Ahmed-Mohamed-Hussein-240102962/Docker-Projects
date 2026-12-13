@@ -1,0 +1,8 @@
+# Namespace for the CET322 Stage 3 Library Management System deployment.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: production
+  labels:
+    app.kubernetes.io/part-of: library-ms
+    app.kubernetes.io/stage: "3"
